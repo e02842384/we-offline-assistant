@@ -1,0 +1,15 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+app/src/main/assets:
+total 34516
+-rw-r--r-- 1 runner runner     6178 Dec 14 22:25 kb.txt
+-rw------- 1 runner runner 35335380 Dec 14 22:26 needle3.cact
+
+engine:
+total 4
+drwxr-xr-x 2 runner runner 4096 Dec 14 22:25 android-arm64
+
+engine/android-arm64:
+total 5152
+-rwx--x--x 1 runner runner 1813464 Dec 14 22:25 cactus
+-rw------- 1 runner runner    1878 Dec 14 22:25 cactus.h
+-rw------- 1 runner runner 3455054 Dec 14 22:25 libcactus.a

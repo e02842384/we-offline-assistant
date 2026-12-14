@@ -1,0 +1,24 @@
+name: train-test
+on:
+  push:
+    paths: ['training/**', '.github/workflows/train-test.yml']
+permissions:
+  contents: write
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env: { CACTUS_NO_TELEMETRY: "1", DO_NOT_TRACK: "1", EPOCHS: "8", PYTHONUNBUFFERED: "1" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          set -o pipefail
+          python training/run_nb.py 2>&1 | tee train.log
+      - if: always()
+        run: |
+          mkdir rep && cp train.log rep/ && cp report.txt rep/ 2>/dev/null || true
+          cd rep && git init -q && git checkout -q -b train-report && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm report
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} train-report

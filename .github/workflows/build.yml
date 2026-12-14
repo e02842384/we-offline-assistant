@@ -1,5 +1,8 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths-ignore: ['training/**', '.github/workflows/train-test.yml']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:

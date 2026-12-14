@@ -1,0 +1,50 @@
+name: build
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CACTUS_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Fetch model and engine
+        run: |
+          set -o pipefail
+          mkdir -p report
+          pip install cactus-compute==4.3.1 huggingface_hub 2>&1 | tail -3
+          python eval/fetch.py 2>&1 | tee report/fetch.log
+          ls -lR engine app/src/main/assets >> report/fetch.log
+      - name: Evaluate on Arabic questions
+        continue-on-error: true
+        run: |
+          python eval/embed.py > report/embed.log 2>&1 || true
+          mkdir -p out
+          javac -encoding utf-8 -d out app/src/main/java/eg/unofficial/weassist/Matcher.java eval/Eval.java
+          LC_ALL=C.UTF-8 java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp out Eval | tee report/eval.txt
+      - name: Build APK
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleDebug 2>&1 | tee report/gradle.log
+          cp app/build/outputs/apk/debug/app-debug.apk we-assistant.apk
+          cp app/src/main/assets/needle3.cact needle3.cact
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.${{ github.run_number }} we-assistant.apk needle3.cact --title "WE offline assistant 1.0.${{ github.run_number }}" --notes "Unofficial app. Model: Cactus Needle 3." --latest
+      - name: Save report
+        if: always()
+        run: |
+          cd report
+          git init -q && git checkout -q -b ci-report && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "run ${{ github.run_number }}" || exit 0
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} ci-report

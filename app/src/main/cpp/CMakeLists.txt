@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.22)
+project(weneedle CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(ENGINE ${CMAKE_SOURCE_DIR}/../../../../engine/android-arm64)
+add_library(weneedle SHARED bridge.cpp)
+target_include_directories(weneedle PRIVATE ${ENGINE})
+target_link_libraries(weneedle ${ENGINE}/libcactus.a log m)
+target_link_options(weneedle PRIVATE -Wl,-z,max-page-size=16384)

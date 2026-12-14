@@ -15,9 +15,9 @@ public class Eval {
                 for (int i = 0; i < n.length; i++) f[i] = Float.parseFloat(n[i]);
                 vec.put(p[0], f);
             }
-        double[] weights = vec.isEmpty() ? new double[]{0} : new double[]{0, 0.15, 0.3, 0.5, 1};
+        double[] weights = vec.isEmpty() ? new double[]{0} : new double[]{0, 0.05, 0.1};
         for (double w : weights) {
-            Matcher.semanticWeight = w;
+            Matcher.tieMargin = w;
             Matcher m = new Matcher(kb);
             m.useEmbedder(vec::get);
             int ok = 0;
@@ -28,7 +28,7 @@ public class Eval {
                 if (p[0].equals("-") ? a.equals(Matcher.UNKNOWN) : a.contains(p[0])) ok++;
                 else fails.append("   FAIL ").append(p[1]).append(" => ").append(a).append('\n');
             }
-            System.out.print("semanticWeight=" + w + " : " + ok + "/" + tests.size() + "\n" + fails);
+            System.out.print("needleTieMargin=" + w + " : " + ok + "/" + tests.size() + "\n" + fails);
         }
     }
 }

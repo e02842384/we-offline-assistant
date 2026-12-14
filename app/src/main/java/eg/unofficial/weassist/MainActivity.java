@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
                 try {
                     if (Needle.load(asset("needle3.cact"))) {
                         matcher.useEmbedder(Needle::embed);
-                        note = "\nنموذج Needle 3 اتحمل.";
+                        note = "\nنموذج Needle 3 اتحمل (للترجيح بين الإجابات المتقاربة فقط).";
                     } else note = "\nتعذر تحميل Needle، البحث النصي شغال.";
                 } catch (Throwable t) { note = "\nتعذر تشغيل Needle، البحث النصي شغال."; }
             } catch (IOException e) { note = "\nتعذر قراءة البيانات."; }

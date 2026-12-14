@@ -6,7 +6,9 @@ import java.util.*;
 public class Matcher {
     public static final String UNKNOWN = "أنا لا أعرف";
     static final double THRESHOLD = 0.50;
-    public static double semanticWeight = 0.0;
+    // Needle only breaks near-ties between entries that already passed the text gate:
+    // blending it into the score itself made Arabic accuracy much worse.
+    public static double tieMargin = 0.05;
     public interface Embedder { float[] embed(String text); }
 
     public static final class Item {
@@ -31,13 +33,13 @@ public class Matcher {
     }
 
     public void useEmbedder(Embedder e) {
-        if (semanticWeight <= 0) return;
+        if (tieMargin <= 0) return;
         for (Item i : items) i.vector = e.embed(i.question);
         embedder = e;
     }
 
     private static final Set<String> STOP = new HashSet<>(Arrays.asList(
-        "ايه", "هو", "هي", "في", "من", "علي", "عن", "يا", "لو", "ممكن", "عايز", "عاوز", "انا", "دي", "ده", "مع", "هل", "بتاع", "بتاعت", "سمحت", "فضلك"));
+        "ايه", "مين", "هو", "هي", "في", "من", "علي", "عن", "يا", "لو", "ممكن", "عايز", "عاوز", "انا", "دي", "ده", "مع", "هل", "بتاع", "بتاعت", "سمحت", "فضلك"));
     private static final String[][] SYNONYMS = {
         {"تمن", "سعر"}, {"تكلفه", "سعر"}, {"تكلفتها", "سعر"}, {"بكام", "سعر"}, {"كام", "سعر"}, {"سعرها", "سعر"}, {"سعره", "سعر"},
         {"نت", "انترنت"}, {"بيت", "منزلي"}, {"للبيت", "منزلي"}, {"جيجابايت", "جيجا"}, {"باقتي", "باقه"}, {"رصيدي", "رصيد"},
@@ -111,13 +113,21 @@ public class Matcher {
         List<String> q = words(query);
         Set<String> nums = numbers(query);
         float[] v = embedder == null ? null : embedder.embed(query);
-        Item best = null; double bestScore = 0;
-        for (Item i : items) {
+        double[] score = new double[items.size()];
+        double top = 0;
+        for (int k = 0; k < score.length; k++) {
+            Item i = items.get(k);
             if (!i.numbers.containsAll(nums)) continue;   // never answer about a different package
-            double s = 0.65 * coverage(q, i.words) + 0.35 * coverage(i.words, q);
-            if (v != null) s = (1 - semanticWeight) * s + semanticWeight * cosine(v, i.vector);
-            if (s > bestScore) { bestScore = s; best = i; }
+            score[k] = 0.65 * coverage(q, i.words) + 0.35 * coverage(i.words, q);
+            top = Math.max(top, score[k]);
         }
-        return best != null && bestScore >= THRESHOLD ? best.answer : UNKNOWN;
+        if (top < THRESHOLD) return UNKNOWN;
+        Item best = null; double bestRank = -9;
+        for (int k = 0; k < score.length; k++) {
+            if (score[k] < THRESHOLD || score[k] < top - (v == null ? 0 : tieMargin)) continue;
+            double rank = v == null ? score[k] : cosine(v, items.get(k).vector);
+            if (rank > bestRank) { bestRank = rank; best = items.get(k); }
+        }
+        return best.answer;
     }
 }
